@@ -1,9 +1,9 @@
 import * as T from '../vendor/three.module.js';
 import {sample} from './stage.js';
 import {createCar} from './car.js';
-import {createWorld} from './world.js';
+import {createWorld} from './world.js?v=2';
 import {createRoad} from './road.js';
-import {createCockpit} from './cockpit.js';
+import {createCockpit} from './cockpit.js?v=2';
 const {sin,cos,min,max,abs,random}=Math;
 function spray(scene){
  const c=document.createElement('canvas');c.width=c.height=96;
@@ -91,10 +91,10 @@ export function createView(canvas,ready){
     camera.rotation.set(pitch-.063,yaw,.025*r.steer+shake*.18,'YXZ');cab.update(r,dt);
    }else{
     camera.fov=(portrait?68:54)+r.speed*.145;
-    const d=(portrait?7.55:5.98)+r.speed*.009;
-    camera.position.set(p.x+d*sin(yaw),p.y+2.01+air*.78-d*sin(pitch)+shake,p.z+d*cos(yaw));
+    const d=(portrait?7.85:6.72)+r.speed*.009;
+    camera.position.set(p.x+d*sin(yaw),p.y+2.37+air*.78-d*sin(pitch)+shake,p.z+d*cos(yaw));
     camera.position.y=max(camera.position.y,rear.y+1.23);
-    camera.rotation.set(pitch-.128,yaw*.82+front.yaw*.18,shake*.18+.011*r.steer,'YXZ');
+    camera.rotation.set(pitch-.092,yaw*.82+front.yaw*.18,shake*.18+.011*r.steer,'YXZ');
    }
   }
   camera.updateProjectionMatrix();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#161714"><title>Ridge Rush · Kamen Pass Rally</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=2">
 </head>
 <body data-state="loading">
 <canvas id="view" aria-label="3D rally stage on Kamen Pass"></canvas>
@@ -19,6 +19,7 @@
  <footer><span><kbd>W</kbd> Throttle</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>Space</kbd> Handbrake</span><span><kbd>C</kbd> Camera</span></footer>
 </div>
 <nav>
+ <a id="scenery" aria-label="Switch mountain scenery" href="?scenery=alpine"><svg viewBox="0 0 24 24"><path d="M1 19L9 5l5 9 3-5 6 10Z M6 11l3 2 2-3"/></svg><span id="landscape">Kamen</span><svg viewBox="0 0 12 20"><path d="m3 5 5 5-5 5"/></svg></a>
  <button id="camera" title="Change camera (C)" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg></button>
  <button id="sound" title="Sound (M)" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg></button>
  <button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
@@ -40,5 +41,5 @@
  <div class="actions"><button class="cta" id="resume">Resume</button><button id="restart">Restart</button><button id="menu">Menu</button></div>
 </section>
 <div id="load"><strong>RIDGE <em>RUSH</em></strong><span id="status">Preparing Kamen Pass…</span></div>
-<script type="module" src="src/game.js"></script>
+<script type="module" src="src/game.js?v=2"></script>
 </body></html>

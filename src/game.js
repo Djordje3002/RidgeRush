@@ -1,11 +1,15 @@
 import {sample,notes,LENGTH} from './stage.js';
 import {step,newRun,playback} from './drive.js';
-import {createView} from './view.js';
+import {createView} from './view.js?v=2';
 import {createAudio} from './audio.js';
 
 const $=id=>document.getElementById(id),audio=createAudio(),keys=new Set(),pointers=new Map();
 const fmt=t=>Math.floor(t/60)+':'+(Math.floor(t*100)%6000/100).toFixed(2).padStart(5,'0');
 const key='ridgerush.kamen.1';
+const alpine=new URLSearchParams(location.search).get('scenery')==='alpine';
+$('landscape').textContent=alpine?'Alpine':'Kamen';
+$('scenery').href=alpine?'./':'?scenery=alpine';
+$('scenery').title=alpine?'Switch to Kamen scenery':'Switch to Alpine scenery';
 let pb=null;
 try{
  const data=JSON.parse(localStorage.getItem(key));

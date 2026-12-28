@@ -145,14 +145,15 @@ export function createWorld(scene){
     texture.colorSpace=T.SRGBColorSpace;
     return texture;
   };
-  const sky=backdrop(scene,load('kamen'));
-  const rock=load('granite');
+  const alpine=new URLSearchParams(location.search).get('scenery')==='alpine';
+  const sky=backdrop(scene,load(alpine?'alps':'kamen'));
+  const rock=load(alpine?'rock':'granite');
   rock.wrapS=rock.wrapT=T.RepeatWrapping;
   rock.anisotropy=4;
   const surface=new T.MeshLambertMaterial({map:rock,side:T.DoubleSide,vertexColors:true});
   const ore=new T.MeshLambertMaterial({map:rock});
   const blade=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
-  const grove=[foliage(load('spruce'),wind),foliage(load('fir'),wind)];
+  const grove=[foliage(load(alpine?'pine':'spruce'),wind),foliage(load(alpine?'tree':'fir'),wind)];
   const plane=new T.PlaneGeometry(1,1).translate(0,.5,0);
   const stone=new T.IcosahedronGeometry(1,0);
   const spine=[],tiles=[];

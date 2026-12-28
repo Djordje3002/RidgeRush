@@ -59,10 +59,10 @@ export function createCockpit(camera){
   dash.bar([x-.41,-.264,-1.14],[x+.17,-.257,-1.15],.009,ink);
   dash.bar([x-.18,-.258,-1.14],[x+.05,-.31,-1.03],.008,graphite);
  }
- dash.box(0,-.55,-.775,3,.59,.54,black);
- dash.box(0,-.29,-.815,3,.048,.48,graphite,0,-.038);
- dash.box(0,-.32,-.564,3,.007,.015,orange);
- dash.box(0,-.338,-.56,3,.007,.024,ink);
+ dash.box(0,-.63,-.775,3,.59,.54,black);
+ dash.box(0,-.37,-.815,3,.048,.48,graphite,0,-.038);
+ dash.box(0,-.40,-.564,3,.007,.015,orange);
+ dash.box(0,-.418,-.56,3,.007,.024,ink);
  for(const side of [-1,1]){
   const x=side*.34;
   for(const [r,color] of [[.064,ink],[.058,silver],[.054,ink]])
@@ -96,7 +96,7 @@ export function createCockpit(camera){
  const cage=frame.finish();
 
  const column=new T.Group();root.add(column);
- column.position.set(0,-.298,-.523);column.rotation.x=-.29;
+ column.position.set(0,-.279,-.523);column.rotation.x=-.29;
  const rim=assembly(column);
  rim.part(new T.TorusGeometry(.172,.019,12,68),black,0,0,0);
  rim.part(new T.TorusGeometry(.172,.0197,12,6,.132).rotateZ(Math.PI/2-.066),gold,0,0,0);
@@ -141,8 +141,8 @@ export function createCockpit(camera){
  const face=document.createElement('canvas');face.width=512;face.height=212;
  const ctx=face.getContext('2d'),display=new T.CanvasTexture(face);
  display.colorSpace=T.SRGBColorSpace;display.generateMipmaps=false;display.minFilter=T.LinearFilter;
- const panel=new T.Mesh(new T.PlaneGeometry(.303,.125),new T.MeshBasicMaterial({map:display,toneMapped:false}));
- panel.position.set(0,-.259,-.641);panel.rotation.x=-.15;root.add(panel);
+ const panel=new T.Mesh(new T.PlaneGeometry(.218,.090),new T.MeshBasicMaterial({map:display,toneMapped:false}));
+ panel.position.set(0,-.244,-.641);panel.rotation.x=-.15;root.add(panel);
  let last='';
  function instruments(r){
   const kmh=Math.round(r.speed*3.6),rpm=Math.round(r.rpm/50)*50;

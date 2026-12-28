@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {sample,LENGTH,WIDTH,SPLITS} from './stage.js';
-import {forest} from './world.js';
+import {forest} from './world.js?v=3';
 
 let seed=57137;
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -42,7 +42,7 @@ function gravel(){
 function roadMaterial(){
   return new T.ShaderMaterial({
     fog:true,
-    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog), grit:{value:gravel()}},
+    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog), grit:{value:gravel()},cars:{value:Array.from({length:6},()=>new T.Vector4())}},
     vertexShader:`
       #include <common>
       #include <fog_pars_vertex>
@@ -59,6 +59,7 @@ function roadMaterial(){
       #include <common>
       #include <fog_pars_fragment>
       uniform sampler2D grit;
+      uniform vec4 cars[6];
       varying vec3 wp, land;
       varying vec2 coord;
       void main(){
@@ -77,8 +78,8 @@ function roadMaterial(){
         float grains=(close.r-.48)*.91+(pebble.r-.48)*(.61+loose);
         float dirt=(bank.g-.5)*.43+(pebble.g-.5)*.55+(close.a-.5)*.16;
         float scored=(grooves.b-.5)*.49+(wash.a-.5)*.36+(grooves.g-.5)*.38;
-        float damp=land.x;
-        vec3 clay=mix(vec3(.36,.237,.143),vec3(.098,.05,.023),damp);
+        float damp=clamp(.22+.34*land.y+.78*land.x+.22*(bank.g-.5),0.,1.);
+        vec3 clay=mix(vec3(.315,.235,.177),vec3(.071,.046,.034),damp);
         vec3 base=mix(clay,vec3(.117,.097,.048),edge);
         base*=max(.12,1.+grains*(1.-.39*rut)+dirt+scored*(.5+rut)-.15*rut-.099*polish-.2*loose);
         float trees=texture2D(grit,(wp.xz+vec2(wp.y*.3,wp.y))*.042).g;
@@ -87,14 +88,28 @@ function roadMaterial(){
         base*=mix(vec3(1.11,1.045,.99),vec3(.30,.36,.47),shade);
         vec3 eye=normalize(cameraPosition-wp);
         vec3 ray=reflect(-eye,vec3(0.,1.,0.));
-        float water=smoothstep(.57,.62,.47*bank.g+.52*pebble.g+.09*rut+.05*(close.b-.5))*damp*(1.-edge);
+        float water=smoothstep(.54,.605,.47*bank.g+.52*pebble.g+.115*rut+.05*(close.b-.5))*min(1.,damp*1.42)*(1.-edge);
         float sheen=pow(1.-clamp(eye.y,0.,1.),4.);
-        vec3 reflections=mix(vec3(.42,.54,.65),vec3(.057,.081,.078),smoothstep(.38,.61,trees+.09*(bank.a-.5)));
+        float canopy=texture2D(grit,wp.xz*.033+ray.xz*.84+vec2(.03*close.b,.018*grooves.g)).g;
+        vec3 reflections=mix(vec3(.61,.72,.81),vec3(.048,.061,.057),smoothstep(.33,.59,canopy+land.y*.09));
         base=mix(base,reflections,(water*.83+damp*.13)*(.25+.75*sheen));
         vec3 delta=ray-normalize(vec3(-.31,.27,-.91));
         delta.y*=.47;
         float sun=exp(-dot(delta,delta)*51.);
         base+=vec3(1.,.66,.32)*sun*(.04+.19*damp+.67*water)*(.84+.64*grains)*(1.-shade);
+        // Grounded shadows and red brake-light glints on broken water.
+        for(int i=0;i<6;i++){
+          vec4 car=cars[i];
+          vec2 q=coord-car.xy;
+          if(abs(q.y)<10.){
+            vec2 mask=abs(q-vec2(.26,-.51))-vec2(.94,1.94);
+            float shadow=1.-smoothstep(.0,.81,length(max(mask,0.)));
+            base*=1.-shadow*car.z*(.54-.16*shade);
+            float glint=abs(abs(q.x+.18*(close.b-.5))-.69);
+            float reflection=(1.-smoothstep(.04,.32,glint))*smoothstep(1.9,2.4,-q.y)*(1.-smoothstep(2.5,6.,-q.y));
+            base+=vec3(1.,.048,.008)*water*reflection*car.w;
+          }
+        }
         gl_FragColor=vec4(base,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -272,5 +287,11 @@ export function createRoad(scene){
     group.add(new T.Mesh(geometry,mat),batch.mesh(furniture));
     scene.add(group);tiles.push({start,end,group});
   }
-  return s=>{for(const {start,end,group} of tiles)group.visible=end>s-150&&start<s+540;};
+  return (s,field)=>{
+    mat.uniforms.cars.value.forEach((v,i)=>{
+      const a=field[i];
+      if(a&&a.s<LENGTH)v.set(a.x,a.s,1/(1+a.air*2),a.brake||a.hand?.87:.19);
+      else v.set(0,-500,0,0);
+    });
+    for(const {start,end,group} of tiles)group.visible=end>s-150&&start<s+540;};
 }

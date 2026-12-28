@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#161714"><title>Ridge Rush · Kamen Pass Rally</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=2">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=3">
 </head>
 <body data-state="loading">
 <canvas id="view" aria-label="3D rally stage on Kamen Pass"></canvas>
@@ -13,7 +13,11 @@
   <div class="eyebrow"><i></i> Mountain Rally</div>
   <h1>RIDGE<br><em>RUSH</em></h1>
   <div class="stage"><strong>Kamen Pass</strong><span>3.48 KM &nbsp; / &nbsp; GRAVEL</span></div>
-  <button class="cta" id="start">Start stage <svg viewBox="0 0 36 20"><path d="M0 10h33m-9-8 9 8-9 8"/></svg></button>
+  <div id="modes" role="group" aria-label="Game mode">
+   <button id="race" aria-pressed="true">Race <b>× 6</b></button>
+   <button id="trial" aria-pressed="false">Time trial</button>
+  </div>
+  <button class="cta" id="start"><span id="action">Start race</span> <svg viewBox="0 0 36 20"><path d="M0 10h33m-9-8 9 8-9 8"/></svg></button>
   <div id="best"></div>
  </section>
  <footer><span><kbd>W</kbd> Throttle</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>Space</kbd> Handbrake</span><span><kbd>C</kbd> Camera</span></footer>
@@ -25,8 +29,8 @@
  <button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
 </nav>
 <main>
- <div id="timer"><small>SS 01 &nbsp; / &nbsp; KAMEN PASS</small><time id="clock">0:00.00</time>
-  <div id="progress"><div id="fill"></div></div><span id="distance"></span>
+ <div id="timer"><small id="event">KAMEN PASS</small><time id="clock">0:00.00</time>
+  <div id="progress"><div id="fill"></div></div><span id="distance"></span><div id="place"></div>
  </div>
  <div id="pacenote"><svg viewBox="0 0 48 48"><path id="turn"/></svg><div><b id="instruction"></b><small id="meters"></small></div></div>
  <div id="split"></div>
@@ -41,5 +45,5 @@
  <div class="actions"><button class="cta" id="resume">Resume</button><button id="restart">Restart</button><button id="menu">Menu</button></div>
 </section>
 <div id="load"><strong>RIDGE <em>RUSH</em></strong><span id="status">Preparing Kamen Pass…</span></div>
-<script type="module" src="src/game.js?v=2"></script>
+<script type="module" src="src/game.js?v=3"></script>
 </body></html>

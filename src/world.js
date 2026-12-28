@@ -17,7 +17,7 @@ function backdrop(scene,texture){
   texture.mapping=T.EquirectangularReflectionMapping;
   scene.environment=texture;
   scene.environmentIntensity=1.06;
-  scene.fog=new T.FogExp2(0xbec8c7,.0045);
+  scene.fog=new T.FogExp2(0xcbd0cb,.0051);
   const sun=new T.DirectionalLight(0xffdbab,2.58);
   sun.position.set(-31,27,-91);
   scene.add(sun,new T.HemisphereLight(0xe1f0ff,0xb5937b,1.77));
@@ -54,7 +54,7 @@ function backdrop(scene,texture){
   }));
   sky.renderOrder=40;
   scene.add(sky);
-  return sky;
+  return {sky,sun};
 }
 
 function foliage(map,time){
@@ -78,6 +78,11 @@ function foliage(map,time){
         gl_Position=projectionMatrix*mvPosition;`);
     shader.fragmentShader='varying float dist;\n'+shader.fragmentShader
       .replace('#include <alphatest_fragment>',`
+        // Warm stands of deciduous trees alternate with deep evergreen.
+        if(vColor.b < .016 && vColor.r > vColor.b*8.){
+          float lum=dot(diffuseColor.rgb,vec3(.38,.73,.0));
+          diffuseColor.rgb=mix(diffuseColor.rgb,lum*vec3(1.95,1.01,.092),.85);
+        }
         if(diffuseColor.a < mix(alphaTest,.115,smoothstep(18.,120.,dist))) discard;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.027,.061,.063),.36*smoothstep(43.,175.,dist));`);
   };
@@ -146,7 +151,7 @@ export function createWorld(scene){
     return texture;
   };
   const alpine=new URLSearchParams(location.search).get('scenery')==='alpine';
-  const sky=backdrop(scene,load(alpine?'alps':'kamen'));
+  const {sky,sun}=backdrop(scene,load(alpine?'alps':'kamen'));
   const rock=load(alpine?'rock':'granite');
   rock.wrapS=rock.wrapT=T.RepeatWrapping;
   rock.anisotropy=4;
@@ -210,17 +215,20 @@ export function createWorld(scene){
           .scale(new T.Vector3(size,size*.83,size*1.16)).setPosition(p);
         rocks.push([mat.clone(),new T.Color(0xe8d5bf).multiplyScalar(.21+rand()*.78)]);
       }
-      for(const [lo,hi,spacing] of [[6.4,9,1.32],[8,15,3.65],[13,22,2.92],[20,33,3.4],[31,49,4.2],[46,70,4.35],[64,91,5.4]]){
+      for(const [lo,hi,spacing] of [[6.4,9,1.32],[7.25,14,2.65],[13,22,2.92],[20,33,3.4],[31,49,4.2],[46,70,4.35],[64,91,5.4]]){
         for(let t=rand()*spacing;t<block;t+=spacing*(.52+.96*rand())){
           const s=t+start,cover=forest(s),d=lerp(lo,hi,rand()),p=point(t,d);
           const bush=lo<7;
           if(!p)continue;
           if(!bush && rand()>cover*.92+(side>0?.26:.034)+.12*sin(.054*s)+smoothstep(d,16,48)*.28)continue;
-          const pine=rand()<(bush?.16:.79);
+          const pine=rand()<(bush?.16:.70);
           const h=bush?.68+2*rand(): (8+rand()*15)*(.75+.34*cover);
-          const w=min((d-4.95)*1.96,h*(bush?1.3:pine?.56:.88)*(.75+.49*rand()));
+          const w=min((d-4.95)*(bush?1.96:2.66),h*(bush?1.3:pine?.56:.88)*(.75+.49*rand()));
           p.y-=h*(bush?.24:.064);
           const tint=new T.Color(0xffe5ac).lerp(new T.Color(0xb6d7ef),rand());
+          if(!alpine&&!pine&&sin(s*.028+side*.8)+.65*cos(s*.11+d*.13)>(bush?.2:-.12)){
+            tint.setRGB(2.45,1.03+.52*sin(d),.004);
+          }
           tint.multiplyScalar((.72+rand()*.91)*(1-cover*.28)*(bush?.85:1));
           mat.makeScale(w,h,rand()<.5?.5:1).setPosition(p);
           trees[pine?0:1].push([mat.clone(),tint]);
@@ -251,6 +259,11 @@ export function createWorld(scene){
   for(let s=-block;s<last;s+=block)build(s);
   return (s,camera,dt)=>{
     wind.value+=dt;
+    const shade=forest(s),wet=sample(s).mud;
+    const canopy=shade*(.67+.22*sin(s*.29)+.11*sin(s*.71));
+    sun.intensity=2.76-1.73*canopy;
+    scene.environmentIntensity=1.12-.42*canopy;
+    scene.fog.density=.0051+.0039*shade+.0016*wet;
     sky.position.copy(camera.position);
     for(const tile of tiles){
       const distance=tile.bounds.distanceToPoint(camera.position);

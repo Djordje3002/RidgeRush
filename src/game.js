@@ -1,37 +1,48 @@
 import {sample,notes,LENGTH} from './stage.js';
-import {step,newRun,playback} from './drive.js';
-import {createView} from './view.js?v=2';
-import {createAudio} from './audio.js';
+import {newRun,playback} from './drive.js?v=3';
+import {createView} from './view.js?v=3';
+import {createAudio} from './audio.js?v=3';
+
+import {grid,raceStep,order} from './race.js?v=3';
 
 const $=id=>document.getElementById(id),audio=createAudio(),keys=new Set(),pointers=new Map();
 const fmt=t=>Math.floor(t/60)+':'+(Math.floor(t*100)%6000/100).toFixed(2).padStart(5,'0');
-const key='ridgerush.kamen.1';
+const soloKey='ridgerush.kamen.1';
+let racing=true,others=[],key,pb;
 const alpine=new URLSearchParams(location.search).get('scenery')==='alpine';
 $('landscape').textContent=alpine?'Alpine':'Kamen';
 $('scenery').href=alpine?'./':'?scenery=alpine';
 $('scenery').title=alpine?'Switch to Kamen scenery':'Switch to Alpine scenery';
-let pb=null;
+function mode(race){
+ racing=race;key=race?soloKey+'.race':soloKey;pb=null;
+ $('race').setAttribute('aria-pressed',race);
+ $('trial').setAttribute('aria-pressed',!race);
+ $('action').textContent=race?'Start race':'Start stage';
+ $('event').textContent=race?'RACE   /   KAMEN PASS':'SS 01   /   KAMEN PASS';
 try{
  const data=JSON.parse(localStorage.getItem(key));
  if(data?.elapsed>0&&data.splits?.length===3&&data.replay?.at(-1)?.[1]===LENGTH)pb=data;
 }catch{}
+ $('best').textContent=pb?'PB  '+fmt(pb.elapsed)+(race?'':'   /   Ghost ready'):'';
+}
+mode(true);
 let r=newRun(),state='loading',cockpit=false,muted=false,last=0,reset=true,count=3,pausedFrom,carry=0;
 let spoken=-1,shown=0,until=0,render,autoStart=0;
 function set(next){
  state=next;document.body.dataset.state=next;last=performance.now();
- if(next==='home')$('best').textContent=pb?'PB  '+fmt(pb.elapsed)+'   /   Ghost ready':'';
+ if(next==='home')mode(racing);
 }
 function clear(){
  keys.clear();pointers.clear();
  document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('active'));
 }
 function home(){
- clear();r=newRun();cockpit=false;reset=true;audio.stop();set('home');
+ clear();others=[];r=newRun();cockpit=false;reset=true;audio.stop();set('home');
  $('camera').classList.remove('on');$('impact').style.opacity=0;
 }
 function start(){
  if(state==='loading')return;
- audio.stop();audio.unlock();r=newRun();audio.update(r,true);reset=true;spoken=-1;shown=0;until=0;count=3;carry=0;autoStart=1.25;
+ audio.stop();audio.unlock();r=newRun();others=racing?grid(r):[];audio.update(r,true,others);reset=true;spoken=-1;shown=0;until=0;count=3;carry=0;autoStart=1.25;
  set('countdown');$('count').textContent='3';audio.beep(false);
 }
 function pause(){
@@ -52,9 +63,11 @@ function finish(){
   try{localStorage.setItem(key,JSON.stringify(pb))}catch{saved=false}
  }
  clear();audio.stop();set('finished');
- $('title').textContent=faster?'New best':'Finish';
+ const sorted=order(r,others),place=sorted.indexOf(r)+1;
+ $('title').textContent=racing?['','Victory','2nd place','3rd place','4th place','5th place','6th place'][place]:faster?'New best':'Finish';
  $('stats').textContent=fmt(r.elapsed)+(diff===null?'':('   /   '+(diff>0?'+':'')+diff.toFixed(2)+' s'))+
   '\nSplits   '+r.splits.map(fmt).join('   ·   ')+'\nPersonal best   '+fmt(pb.elapsed)+(saved?'':'  (this session)');
+ if(racing)$('stats').textContent=(place===1?'First across the line':'Winner   '+sorted[0].driver.name+'   '+fmt(sorted[0].elapsed))+'\n'+$('stats').textContent;
  $('restart').className='cta';
 }
 function camera(){cockpit=!cockpit;reset=true;$('camera').classList.toggle('on',cockpit)}
@@ -63,11 +76,12 @@ function sound(){
  $('sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound');
  if(state==='home')audio.stop();
 }
-for(const [id,fn] of Object.entries({pause,resume:pause,restart:start,start,camera,sound,menu:home}))
+for(const [id,fn] of Object.entries({pause,resume:pause,restart:start,start,camera,sound,menu:home,race:()=>mode(true),trial:()=>mode(false)}))
  $(id).onclick=()=>{$(id).blur();fn()};
 addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  const k=e.code;
+ if(['Enter','Space'].includes(k)&&e.target?.tagName==='BUTTON')return;
  if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Space'].includes(k))e.preventDefault();
  if(e.repeat)return;
  if(k==='KeyM')sound();
@@ -105,6 +119,13 @@ function drawMap(){
  const end=Math.min(LENGTH,r.s+175);
  path(Math.max(0,r.s-57),end,'#101415ac',22);
  path(r.s,end,'#fff3d9',9);
+ for(const car of others){
+  const gap=car.s-r.s;
+  if(gap< -60||gap>175||car.s>=LENGTH)continue;
+  const p=sample(car.s,car.x);
+  map.beginPath();map.arc((p.x-o.x)*1.31,(p.z-o.z)*1.31,9,0,2*Math.PI);
+  map.fillStyle=car.driver.paint;map.strokeStyle='white';map.lineWidth=3;map.fill();map.stroke();
+ }
  map.restore();map.beginPath();map.moveTo(190,241);map.lineTo(207,286);map.lineTo(190,278);map.lineTo(173,286);map.closePath();
  map.fillStyle='#ff4920';map.strokeStyle='white';map.lineWidth=4;map.stroke();map.fill();
 }
@@ -128,6 +149,11 @@ function pace(){
  arrow.style.color=n.grade===1?'#ff5525':!n.dir||n.grade<=3?'#ffd14c':'#c1ef83';
 }
 function hud(){
+ if(racing){
+  const field=order(r,others),i=field.indexOf(r),next=field[i?i-1:1];
+  const gap=Math.round(Math.abs(next.s-r.s));
+  $('place').textContent=(i+1)+' / 6   ·   '+(next.s>=LENGTH?'FINISHED':(i?'−':'+')+gap+' M')+'   '+next.driver.name;
+ }else $('place').textContent='';
  $('clock').textContent=fmt(r.elapsed);$('distance').textContent=((LENGTH-r.s)/1000).toFixed(2)+' KM LEFT';
  $('fill').style.width=100*r.s/LENGTH+'%';
  $('speed').textContent=Math.round(r.speed*3.6);$('gear').textContent=r.speed>.1?r.gear:'N';
@@ -152,13 +178,13 @@ function frame(time){
  if(state==='race'){
   autoStart-=dt;carry+=dt;
   const input=controls();
-  while(carry>=1/120){step(r,input,1/120);carry-=1/120}
+  while(carry>=1/120){raceStep(r,others,input,1/120);carry-=1/120}
   if(r.elapsed>.64)$('count').textContent='';
-  audio.update(r,true);
+  audio.update(r,true,others);
  }
  if(state!=='home')hud();
- const other=pb&&state==='race'?playback(pb,r.elapsed):null;
- render(r,dt,state==='home',cockpit,other,reset);reset=false;
+ const other=!racing&&pb&&state==='race'?playback(pb,r.elapsed):null;
+ render(r,dt,state==='home',cockpit,other,reset,others);reset=false;
  if(r.s>=LENGTH)finish();
  requestAnimationFrame(frame);
 }

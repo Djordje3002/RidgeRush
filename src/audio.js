@@ -1,6 +1,8 @@
+import {LENGTH} from './stage.js';
 // Web Audio rally mix. Engine impulses repeat over two crank revolutions,
 // with a different pressure trace for each cylinder and firing.
 export function createAudio(){
+ let traffic=[];
  let ctx,bus,motor,pipes,turbo,wind,stones,skid,water,noise,voice,release;
  let muted=false,running=false,duck=0,lastGear=0,lastGas=0,impact=0,landing=0,wet=0;
  const speech=globalThis.speechSynthesis;
@@ -51,6 +53,11 @@ export function createAudio(){
     pressure[(offset+j+pressure.length)%pressure.length]+=level*(pulse+grit)*Math.min(1,t*5000);
    }
   }
+  traffic=Array.from({length:5},()=>{
+   const pan=ctx.createStereoPanner?.();
+   if(pan)pan.connect(mix);
+   return {...loop(exhaust,pan||mix,'lowpass',900,.65),pan};
+  });
   motor=loop(exhaust,mix,'lowpass',1400,.4);
   pipes=loop(noise,mix,'bandpass',400,.9);
   turbo=loop(noise,mix,'bandpass',2000,9);
@@ -117,7 +124,7 @@ export function createAudio(){
   if(!ctx||muted)return;
   hit(go?1140:765,.21,go ? .75 : .32,0,true);
  }
- function update(r,active){
+ function update(r,active,others=[]){
   if(muted||!ctx)return;
   if(!active){if(running)stop();return}
   if(!running){running=true;unlock()}
@@ -125,6 +132,16 @@ export function createAudio(){
   const v=Math.min(1,r.speed/50),contact=r.air>.035?0:Math.min(1,v*5);
   const slip=Math.min(1,Math.abs(r.slip)*2.9+r.brake*.37+(r.hand ? .7 : 0));
   target(bus.gain,ctx.currentTime<duck ? .24 : .86,.055);
+  traffic.forEach((car,i)=>{
+   const a=others[i];
+   if(!a||a.s>=LENGTH){target(car.level,0);return}
+   const gap=a.s-r.s,side=a.x-r.x,dist=Math.hypot(gap,side);
+   const closing=(r.speed-a.speed)*gap/(dist+1);
+   target(car.level,(.21+.13*a.throttle)/(1+(dist/8)**2));
+   target(car.rate,(.91+.03*i)*a.rpm/3000*(1+closing/342));
+   target(car.hz,450+1800/(1+dist/9));
+   if(car.pan)target(car.pan.pan,side/Math.max(3,dist));
+  });
   target(motor.rate,rpm/3000,.021);
   target(motor.level,(.39+.27*load+.12*rev)*(r.shift ? .43 : 1),.015);
   target(motor.hz,420+rev*(900+load*1700));

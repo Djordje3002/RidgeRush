@@ -72,3 +72,23 @@ h2{font-size:min(10vw,13vh);text-transform:uppercase;margin:0}#stats{text-align:
 @media(max-aspect-ratio:4/5){#hero{top:max(13%,84px)}#pacenote{white-space:nowrap}}
 @media(max-width:480px){#scenery{font-size:10px;padding:0 8px;gap:6px}#instruction{font-size:17px}}
 @media(max-height:540px) and (min-width:721px) and (hover:hover){footer{display:flex;bottom:3%;gap:12px;font-size:11px}footer kbd{height:19px;min-width:19px}}
+.stage{margin-bottom:2.8vh}
+#modes{display:flex;width:250px;gap:3px;background:#101615b8;border-radius:4px;padding:3px;margin-bottom:10px}
+#modes button{height:38px;flex:1;text-transform:uppercase;letter-spacing:.09em;font-size:12px;background:none}
+#modes b{margin-left:8px;color:#ffa081}
+#modes [aria-pressed=true]{background:var(--white);color:#161b1a}
+#modes [aria-pressed=true] b{color:#db3d17}
+#start{width:250px;justify-content:space-between;gap:0}
+#place:not(:empty){font-size:14px;font-weight:900;white-space:pre;margin-top:9px;text-transform:uppercase;color:#ffdf94;font-style:italic}
+@media(max-aspect-ratio:4/5){
+ #modes{position:absolute;bottom:58px;width:100%}#start{width:100%}
+ #pacenote{top:max(19%,132px)}#split{top:max(28%,194px)}
+}
+@media(max-height:650px) and (min-aspect-ratio:4/5){
+ #hero{top:44%}h1{font-size:16vh;margin:2.5vh 0}.stage{margin-bottom:2vh}
+ #modes button{height:28px;font-size:10px}#modes{margin-bottom:6px}
+ #start{height:41px}#best{font-size:9px}
+ #split{top:30%}
+}
+@media(max-height:405px){footer{display:none!important}#hero{top:47%}#best{top:calc(100% + 4px)}}
+@media(max-width:720px) and (min-aspect-ratio:4/5){#timer{transform:scale(.62)}#pacenote{transform:translateX(-50%) scale(.65)}}

@@ -26,7 +26,8 @@ function spray(c,w,h,n){
     c.beginPath();c.ellipse(x,y,r,r*(1+rand()),-.55+x/w,0,2*PI);c.fill();
   }
 }
-const cream='#fff6e1', fire='#fc3c16', black='#16191d',gold='#ffb814';
+export function createCar(ghost=false,team=null){
+const number=team?.num||'27', cream=team?.paint||'#fff6e1', fire=team?.accent||'#fc3c16', black='#16191d',gold='#ffb814';
 function tailArt(c,w,h){
   c.fillStyle=cream;c.fillRect(0,0,w,h);
   for(const side of [-1,1]){
@@ -39,7 +40,7 @@ function tailArt(c,w,h){
   }
   // Rally badge, centre stripe and lower bumper.
   poly(c,black,0,20,1024,20,1024,169,824,166,735,144,289,144,200,166,0,169);
-  type(c,'R U S H',512,116,78,cream,300);
+  type(c,team?team.name.toUpperCase():'R U S H',512,116,78,'white',300);
   poly(c,fire,348,61,364,61,340,115,324,115);
   poly(c,fire,327,61,338,61,314,115,303,115);
   type(c,'M O T O R S P O R T',512,193,32,black,294);
@@ -54,8 +55,8 @@ function sideArt(c,w,h){
   poly(c,fire,1250,400,1790,0,1950,0,1500,400);
   poly(c,gold,530,0,1060,400,985,400,466,0);
   c.fillStyle=black;c.fillRect(998,20,264,240);
-  type(c,'27',1124,227,220,cream,241);
-  type(c,'RUSH',770,207,139,black,391);
+  type(c,number,1124,227,220,'white',241);
+  type(c,team?team.name.toUpperCase():'RUSH',770,207,139,team?'white':black,391);
   type(c,'A L P I N E   R A L L Y',777,250,37,black,367);
   spray(c,w,h,2400);
 }
@@ -72,18 +73,18 @@ function hatch(c,w,h){
     c.restore();
   }
   for(let j=18;j<h;j+=26){c.fillStyle='#feaa7b31';c.fillRect(0,j,w,1.4);}
-  type(c,'27',138,164,125,'#ff7819',156);
-  type(c,'R I D G E   /   W O R K S',512,83,38,cream,474);
+  type(c,number,138,164,125,team?fire:'#ff7819',156);
+  type(c,'R I D G E   /   W O R K S',512,83,38,'white',474);
   spray(c,w,h,390);
 }
 function registration(c,w,h){
   c.fillStyle='#ffce50';c.fillRect(0,0,w,h);
   c.fillStyle='#25355d';c.fillRect(0,0,47,h);type(c,'RR',24,105,27,cream,39);
-  type(c,'27  RSH',275,101,112,'#100f0e',410);
+  type(c,number+'  RSH',275,101,112,'#100f0e',410);
   for(const x of [103,415]){c.fillStyle='#514735';c.fillRect(x,9,9,9);}
 }
 
-export function createCar(ghost=false){
+
   const root=new T.Group(),body=new T.Group();
   root.add(body);
   const shell=new T.MeshBasicMaterial({color:0x66ecff,transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide});
@@ -92,9 +93,10 @@ export function createCar(ghost=false){
     return new T.MeshStandardMaterial({color:hex,metalness:metal,roughness:rough,side:T.DoubleSide,vertexColors:true,...options});
   }
   function mapped(w,h,draw,metal=.16,rough=.36){
+    if(team)return finish(0xffffff,metal,rough,{map:texture(w/2,h/2,c=>{c.scale(.5,.5);draw(c,w,h)})});
     return ghost?shell:finish(0xffffff,metal,rough,{map:texture(w,h,draw)});
   }
-  const paint=finish(0xfff4dd),red=finish(0xff3512),trim=finish(0x14171b,.25,.42);
+  const paint=finish(team?.paint||0xfff4dd,.25,.24),red=finish(team?.accent||0xff3512),trim=finish(0x14171b,.25,.42);
   const alloy=finish(0xa7a9a6,.62,.26),rubber=finish(0x111011,.04,.92),carbon=finish(0x34363c,.45,.33);
   const glass=finish(0x152433,.36,.135),rearPane=mapped(1024,362,hatch,.36,.175);
   const tail=mapped(1024,448,tailArt),flank=mapped(2048,400,sideArt);
@@ -107,6 +109,7 @@ export function createCar(ghost=false){
       mat=[trim,carbon,rubber,glass,rearPane].includes(mat)?darkGhost:shell;
       n=min(n,14);
     }
+    if(team)n=min(n,20);
     if(!batches.has(mat))batches.set(mat,{p:[],indices:[],uv:[],color:[]});
     const {p,indices,uv,color}=batches.get(mat),offset=p.length/3;
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
@@ -327,7 +330,7 @@ export function createCar(ghost=false){
     const [r,x]=tyre[j];return [x,r*sin(PI*2*u),r*cos(PI*2*u)];
   });
   if(!ghost){
-    for(let i=0;i<38;i++){
+    for(let i=0;!team&&i<38;i++){
       for(const s of [-1,1]){
         skin(rubber,3,1,(u,v)=>{
           const t=(i+u*.55+.26*v)*2*PI/38;return [s*(.007+.104*v),.35*cos(t),.35*sin(t),.78+.28*u];
@@ -371,8 +374,8 @@ export function createCar(ghost=false){
     const {speed=0,steer=0,brake=0,compression=0,air=0,slip=0,throttle=0}=state;
     const grip=min(1,speed/14),smooth=1-Math.exp(-dt*14);
     phase+=dt*(10+speed*1.9);
-    roll=mix(roll,(steer*.053+slip*.073)*grip,smooth);
-    pitch=mix(pitch,(throttle*.019-brake*.042)*grip,smooth);
+    roll=mix(roll,((state.lateral??steer)*.09+slip*.05)*grip,smooth);
+    pitch=mix(pitch,(state.load??(throttle*.6-brake))*.048*grip,smooth);
     bounce=mix(bounce,-.08*compression+.026*min(1,air*6),1-Math.exp(-dt*26));
     body.position.y=bounce+.009*sin(phase)*grip;
     body.rotation.z=roll+.0035*cos(phase*1.37)*grip;
@@ -383,8 +386,8 @@ export function createCar(ghost=false){
       w.position.y=.348-min(.054,air*.39)+.009*grip*sin(phase+w.position.x+2*w.position.z);
     }
     if(!ghost){
-      stop.color.setHex(brake>.05?0xff5124:0x961423);
-      leds.color.setHex(brake>.05?0xffaf74:0xff351c);
+      stop.color.setHex(brake>.05||state.hand?0xff5124:0x961423);
+      leds.color.setHex(brake>.05||state.hand?0xffaf74:0xff351c);
       mud.opacity=Math.min(.94,state.mud||0);
       shadow.position.y=.035-air;shadow.material.opacity=.82/(1+air*1.8);
     }

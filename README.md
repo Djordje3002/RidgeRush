@@ -1,2 +1,24 @@
-# RidgeRush
-A 3D gravel rally through Kamen Pass. Race a 3.48 km mountain stage with co-driver calls, a live cockpit and your personal-best ghost.
+# Ridge Rush
+
+[Play Kamen Pass in your browser](https://djordje3002.github.io/RidgeRush/)
+
+A single-stage 3D gravel rally. Take the #27 hatch through 3.48 km of mountain roads, forest switchbacks, mud and four jumps. Three split boards compare your run with your fastest finish. Your best run returns as a cyan ghost on the same device and browser.
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Start | Enter or W | Start stage |
+| Accelerate | W or ↑ | Hold Gas |
+| Steer | A / D or ← / → | Left / right |
+| Brake | S or ↓ | Brake |
+| Rotate the rear | Space | Slide |
+| Chase / cockpit | C | Camera |
+| Sound | M | Speaker |
+| Pause | Esc or P | Pause |
+
+Brake before a hairpin, tap the handbrake as you turn in, then accelerate out. A higher pace-note number means a gentler bend. The co-driver uses the English speech voices available in your browser. Visual pace notes work without speech. On a phone, landscape gives more room for the controls.
+
+## Run locally
+
+Serve the project root over HTTP with `python3 -m http.server 8000` and visit [localhost:8000](http://localhost:8000). Use a browser with WebGL 2 enabled. No build step or account required. Run `node tests/stage.mjs` with Node 22+ for three simulated full-stage drives, split checks and ghost playback tests.
+
+The terrain, gravel shader, vehicles and cockpit are built in JavaScript. Audio uses Web Audio synthesis and Web Speech. The AI-generated Alpine panorama, rock and tree textures were created for Ridge Rush. Three.js is bundled under the [MIT license](vendor/THREE-LICENSE.txt).

@@ -27,6 +27,9 @@ for(let aspect of [390/844,1470/835]){
     let d=Math.hypot(q.x-cam.position.x,q.z-cam.position.z);
     if(d<closest){closest=d;h=cam.position.y-q.y}
    }
+   if(mode===4&&(Math.abs(s-19)<8||LENGTH-s<3)){
+    assert.ok(h<3.92,'High chase must fit under both gantries');
+   }
    minHeight=Math.min(minHeight,h); maxOff=Math.max(maxOff,closest);
    if(mode===0||mode===4){
     let outside=false;

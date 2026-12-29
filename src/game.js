@@ -1,6 +1,6 @@
 import {sample,notes,LENGTH,expert,stageName} from './stage.js?v=4';
 import {newRun,playback} from './drive.js?v=4';
-import {createView} from './view.js?v=4';
+import {createView} from './view.js?v=5';
 import {createAudio} from './audio.js?v=4';
 
 import {grid,raceStep,order} from './race.js?v=4';

@@ -56,7 +56,10 @@ export function cameraRig(camera){
    const offset=clamp(side*(high?.58:.88)-r.slip*(high?1:1.43),-3.68,3.68);
    const rear=sample(r.s-distance,offset);
    const dx=rear.x-p.x,dz=rear.z-p.z,d=hypot(dx,dz);
-   const height=high?5.1:2.27;
+   // The gantry underside is 4.1 m above the road. Keep the whole
+   // sightline under it until the trailing lens has cleared the beam.
+   const gateDistance=min(abs(r.s-19),abs(r.s-LENGTH-5));
+   const height=high?lerp(3.02,5.1,T.MathUtils.smoothstep(gateDistance,9,37)):2.27;
    const lift=height+air*(high?.55:.78)+shake*(high?.28:.71)-.035*r.compression;
    const y=max(rear.y+height*.8,p.y+lift-distance*sin(pitch),rear.y+lift-.45);
    camera.position.set(rear.x,y,rear.z);

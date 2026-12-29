@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {sample,LENGTH,WIDTH} from './stage.js';
+import {sample,LENGTH,WIDTH,expert} from './stage.js?v=4';
 
 const {sin,cos,min,max,abs}=Math;
 const {smoothstep,lerp,clamp}=T.MathUtils;
@@ -10,19 +10,23 @@ const offsets=[edge+.5,6,6.6,7.4,8.4,9.6,11,13,15.5,18,21,25,30,37,46,57,73,90,1
 // The road's baked-in dapple and the planting pass share this canopy mask.
 export function forest(s){
   const grove=.46-.35*cos(s*.020)+.24*sin(s*.037)-.14*sin(s*.074);
-  return max(smoothstep(grove,.14,.84),smoothstep(abs(sample(s).curve),.009,.025));
+  const p=sample(s);
+  const cover=max(smoothstep(grove,.14,.84),smoothstep(abs(p.curve),.009,.025));
+  // Break through the tree line on the high switchbacks.
+  return expert?cover*(1-.72*smoothstep(p.y,44,77)):cover;
 }
 
 function backdrop(scene,texture){
   texture.mapping=T.EquirectangularReflectionMapping;
   scene.environment=texture;
   scene.environmentIntensity=1.06;
-  scene.fog=new T.FogExp2(0xcbd0cb,.0051);
-  const sun=new T.DirectionalLight(0xffdbab,2.58);
+  scene.fog=new T.FogExp2(expert?0xb6c8d7:0xcbd0cb,.0051);
+  const sun=new T.DirectionalLight(expert?0xffebce:0xffdbab,2.58);
   sun.position.set(-31,27,-91);
-  scene.add(sun,new T.HemisphereLight(0xe1f0ff,0xb5937b,1.77));
+  scene.add(sun,expert?new T.HemisphereLight(0xbadfff,0x918e94,1.94):
+    new T.HemisphereLight(0xe1f0ff,0xb5937b,1.77));
   const sky=new T.Mesh(new T.SphereGeometry(2350,48,28),new T.ShaderMaterial({
-    side:T.BackSide, depthWrite:false, uniforms:{panorama:{value:texture}},
+    side:T.BackSide, depthWrite:false, defines:expert?{RIDGE:1}:{}, uniforms:{panorama:{value:texture}},
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -47,6 +51,11 @@ function backdrop(scene,texture){
         float a=distance(d,normalize(vec3(-.31,.27,-.91)));
         vec3 glow=vec3(1.,.60,.22)*(.23*exp(-5.5*a)+.95*exp(-35.*a));
         c=mix(c,vec3(.26,.39,.58),smoothstep(.48,.76,h));
+        #ifdef RIDGE
+          c*=vec3(.72,.94,1.24);
+          c=mix(c,vec3(.46,.60,.76),.23*exp(-6.*abs(h)));
+          glow*=vec3(.92,1.1,1.7);
+        #endif
         gl_FragColor=vec4(c*1.16+glow,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -125,6 +134,14 @@ function crossSection(s,side,spine){
     const slope=prev?abs(y-prev.y)/(d-prev.d):0;
     const c=new T.Color(0xf4dfbd);
     c.lerp(new T.Color(0xc7b663).lerp(new T.Color(0x718048),shade),smoothstep(d,5.6,8)*(1-smoothstep(slope,.26,1.28)));
+    if(expert){
+      // Cool stone faces, silver grass and occasional snow clinging to
+      // gentler slopes above the trees. The gravel stays unfrozen.
+      c.multiply(new T.Color(.76,.93,1.14));
+      const frost=smoothstep(y+noise*2+2.8*sin(.24*s+d*.61),68,79)
+        *smoothstep(d,6.4,11)*(1-smoothstep(slope,.36,1.15));
+      c.lerp(new T.Color(2.18,2.38,2.7),frost);
+    }
     c.multiplyScalar((.86+noise*.047)*(1-.49*shade)*(1+.21*sin(.27*s+.15*d)));
     if(prev)v+=Math.hypot(d-prev.d,y-prev.y);
     prev={x:p.x+nx*d,y,z:p.z+nz*d,d,v,c};
@@ -198,7 +215,7 @@ export function createWorld(scene){
       for(let t=rand();t<block;t+=.18+.5*rand()){
         const d=6+2.35*rand()**2,p=point(t,d);
         const h=.11+.45*rand()**2;
-        const tint=new T.Color(0xdfb864).lerp(new T.Color(0x809141),rand());
+        const tint=new T.Color(expert?0xc1afa0:0xdfb864).lerp(new T.Color(expert?0x659371:0x809141),rand());
         tint.multiplyScalar((.61+rand()*.51)*(1-.52*forest(start+t)));
         for(let i=0;i<10;i++){
           const x=p.x+.52*(rand()-.5),z=p.z+.52*(rand()-.5),y=p.y-.11;
@@ -210,10 +227,10 @@ export function createWorld(scene){
       for(let t=rand();t<block;t+=.75+1.9*rand()){
         const d=6.15+9*rand()**2,p=point(t,d);
         if(!p)continue;
-        const size=min(d-5.7,.17+rand()**2*2.2);
+        const size=min(d-5.7,.17+rand()**2*(expert?3.15:2.2));
         mat.makeRotationFromEuler(new T.Euler(rand(),rand()*4,rand()))
           .scale(new T.Vector3(size,size*.83,size*1.16)).setPosition(p);
-        rocks.push([mat.clone(),new T.Color(0xe8d5bf).multiplyScalar(.21+rand()*.78)]);
+        rocks.push([mat.clone(),new T.Color(expert?0xc6d3da:0xe8d5bf).multiplyScalar(.21+rand()*.78)]);
       }
       for(const [lo,hi,spacing] of [[6.4,9,1.32],[7.25,14,2.65],[13,22,2.92],[20,33,3.4],[31,49,4.2],[46,70,4.35],[64,91,5.4]]){
         for(let t=rand()*spacing;t<block;t+=spacing*(.52+.96*rand())){
@@ -221,12 +238,13 @@ export function createWorld(scene){
           const bush=lo<7;
           if(!p)continue;
           if(!bush && rand()>cover*.92+(side>0?.26:.034)+.12*sin(.054*s)+smoothstep(d,16,48)*.28)continue;
-          const pine=rand()<(bush?.16:.70);
+          const pine=rand()<(bush?.16:expert?.85:.70);
           const h=bush?.68+2*rand(): (8+rand()*15)*(.75+.34*cover);
-          const w=min((d-4.95)*(bush?1.96:2.66),h*(bush?1.3:pine?.56:.88)*(.75+.49*rand()));
+          const w=min((d-4.95)*(expert?1.93:bush?1.96:2.66),h*(bush?1.3:pine?.56:.88)*(.75+.49*rand()));
           p.y-=h*(bush?.24:.064);
           const tint=new T.Color(0xffe5ac).lerp(new T.Color(0xb6d7ef),rand());
-          if(!alpine&&!pine&&sin(s*.028+side*.8)+.65*cos(s*.11+d*.13)>(bush?.2:-.12)){
+          if(expert)tint.multiply(new T.Color(.67,.96,1.21));
+          if(!alpine&&!pine&&sin(s*.028+side*.8)+.65*cos(s*.11+d*.13)>(expert?.76:bush?.2:-.12)){
             tint.setRGB(2.45,1.03+.52*sin(d),.004);
           }
           tint.multiplyScalar((.72+rand()*.91)*(1-cover*.28)*(bush?.85:1));
@@ -261,7 +279,7 @@ export function createWorld(scene){
     wind.value+=dt;
     const shade=forest(s),wet=sample(s).mud;
     const canopy=shade*(.67+.22*sin(s*.29)+.11*sin(s*.71));
-    sun.intensity=2.76-1.73*canopy;
+    sun.intensity=(expert?3.04:2.76)-1.73*canopy;
     scene.environmentIntensity=1.12-.42*canopy;
     scene.fog.density=.0051+.0039*shade+.0016*wet;
     sky.position.copy(camera.position);

@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {sample} from './stage.js';
+import {sample} from './stage.js?v=4';
 
 // One billboard batch for all six wakes, including individual mud droplets.
 export function wakes(scene){

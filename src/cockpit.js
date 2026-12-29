@@ -180,3 +180,49 @@ export function createCockpit(camera){
  }
  return {root,update};
 }
+
+// A separate close-up mesh lets the hood camera sit ahead of the glass.
+// The bulged wings, vent recesses and quick-release latches share a draw.
+export function createHood(camera){
+ const root=new T.Group();camera.add(root);
+ const body=assembly(root);
+ function point(x,t,lift=0){
+  const w=Math.abs(x);
+  const y=-.297-.112*t*t-.034*w*w+.052*Math.exp(-((w-.785)**2)/.011);
+  return [x,y+lift,-.16-1.28*t+.085*w**4];
+ }
+ function strip(x0,x1,t0,t1,color,lift=0){
+  const pts=[],cols=Math.max(2,Math.ceil((x1-x0)*32));
+  function corner(i,j){return point(x0+(x1-x0)*i/cols,t0+(t1-t0)*j/12,lift)}
+  for(let i=0;i<cols;i++)for(let j=0;j<12;j++){
+   const a=corner(i,j),b=corner(i+1,j),c=corner(i+1,j+1),d=corner(i,j+1);
+   pts.push(...a,...b,...c,...a,...c,...d);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+  g.computeVertexNormals();body.part(g,color,0,0,0);
+ }
+ strip(-.98,.98,0,1,white);
+ strip(-.157,.157,0,1,orange,.004);
+ for(const s of [-1,1]){
+  strip(s*.193-.018,s*.193+.018,0,1,black,.005);
+  strip(s*.797-.095,s*.797+.095,0,.998,orange,.007);
+  strip(s*.68-.004,s*.68+.004,0,1,ink,.004);
+  // Vents and their leading lips rise slightly towards the windshield.
+  for(let j=0;j<6;j++){
+   const [x,y,z]=point(s*.396,.39+.068*j,.008);
+   body.box(x,y,z,.235,.011,.073,ink,0,-.12);
+   body.box(x,y+.014,z-.016,.221,.014,.042,graphite,0,.18);
+  }
+  const [x,y,z]=point(s*.59,.867,.012);
+  body.oval(x,y,z,.061,.011,.069,black);
+  body.oval(x,y+.006,z,.047,.011,.054,silver);
+  body.oval(x,y+.015,z,.025,.009,.025,ink);
+  body.bar([x-s*.019,y+.026,z],[x+s*.041,y+.028,z+.043],.006,orange);
+  for(let i=0;i<3;i++)body.oval(x+s*.75*.053*Math.cos(2.094*i),y+.017,z+.043*Math.sin(2.094*i),.005,.004,.005,black);
+ }
+ const panel=body.finish();
+ panel.children[0].material.roughness=.285;
+ panel.children[0].material.metalness=.24;
+ return root;
+}

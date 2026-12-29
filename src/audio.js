@@ -1,4 +1,4 @@
-import {LENGTH} from './stage.js';
+import {LENGTH} from './stage.js?v=4';
 // Web Audio rally mix. Engine impulses repeat over two crank revolutions,
 // with a different pressure trace for each cylinder and firing.
 export function createAudio(){
@@ -124,10 +124,12 @@ export function createAudio(){
   if(!ctx||muted)return;
   hit(go?1140:765,.21,go ? .75 : .32,0,true);
  }
- function update(r,active,others=[]){
+ function update(r,active,others=[],view=0){
   if(muted||!ctx)return;
   if(!active){if(running)stop();return}
   if(!running){running=true;unlock()}
+  // The cabin softens wind and gravel. Low mounts put the tyres closer.
+  const cabin=view===1,nearTyres=view===3;
   const rpm=Math.max(900,r.rpm),rev=rpm/7800,load=r.shift?0:r.throttle;
   const v=Math.min(1,r.speed/50),contact=r.air>.035?0:Math.min(1,v*5);
   const slip=Math.min(1,Math.abs(r.slip)*2.9+r.brake*.37+(r.hand ? .7 : 0));
@@ -144,13 +146,13 @@ export function createAudio(){
   });
   target(motor.rate,rpm/3000,.021);
   target(motor.level,(.39+.27*load+.12*rev)*(r.shift ? .43 : 1),.015);
-  target(motor.hz,420+rev*(900+load*1700));
+  target(motor.hz,(420+rev*(900+load*1700))*(cabin?.61:view===2?1.18:1));
   target(pipes.hz,230+rev*540);
   target(pipes.level,.09+rev*(.14+.25*load));
   target(turbo.hz,900+rev*1680,.115);
   target(turbo.level,rev*rev*(.03+.085*load),.16);
-  target(wind.level,v*v*.53,.12);target(wind.hz,250+v*520,.14);
-  target(stones.level,contact*(.16+.21*v+.15*slip)*(1-.8*r.mud));
+  target(wind.level,v*v*(cabin?.21:nearTyres?.68:.53),.12);target(wind.hz,250+v*520,.14);
+  target(stones.level,contact*(.16+.21*v+.15*slip)*(1-.8*r.mud)*(cabin?.5:nearTyres?1.36:1));
   target(stones.rate,.43+v*.96);
   target(water.level,r.mud*contact*(.75+v));
   target(skid.hz,630+v*510+200*slip);

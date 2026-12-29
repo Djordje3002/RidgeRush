@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
-import {sample,LENGTH,WIDTH,SPLITS} from './stage.js';
-import {forest} from './world.js?v=3';
+import {sample,LENGTH,WIDTH,SPLITS,expert,bends} from './stage.js?v=4';
+import {forest} from './world.js?v=4';
 
 let seed=57137;
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -41,7 +41,7 @@ function gravel(){
 }
 function roadMaterial(){
   return new T.ShaderMaterial({
-    fog:true,
+    fog:true, defines:expert?{RIDGE:1}:{},
     uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog), grit:{value:gravel()},cars:{value:Array.from({length:6},()=>new T.Vector4())}},
     vertexShader:`
       #include <common>
@@ -80,6 +80,9 @@ function roadMaterial(){
         float scored=(grooves.b-.5)*.49+(wash.a-.5)*.36+(grooves.g-.5)*.38;
         float damp=clamp(.22+.34*land.y+.78*land.x+.22*(bank.g-.5),0.,1.);
         vec3 clay=mix(vec3(.315,.235,.177),vec3(.071,.046,.034),damp);
+        #ifdef RIDGE
+          clay*=vec3(.82,.94,1.12);
+        #endif
         vec3 base=mix(clay,vec3(.117,.097,.048),edge);
         base*=max(.12,1.+grains*(1.-.39*rut)+dirt+scored*(.5+rut)-.15*rut-.099*polish-.2*loose);
         float trees=texture2D(grit,(wp.xz+vec2(wp.y*.3,wp.y))*.042).g;
@@ -147,6 +150,16 @@ function graphics(){
     } else label(i===2?'RUSH':'SPLIT',1024,187,212,845,ivory);
     ctx.restore();
   }
+  // The unused strip below the gantry artwork fits both braking boards.
+  // Keep the white swatch at x=1024 clear for untextured geometry.
+  if(expert)for(const i of [0,1]){
+    ctx.save();ctx.translate(8+256*i,904);
+    ctx.fillStyle=black;ctx.fillRect(0,0,232,112);
+    ctx.fillStyle=i?'#ff5929':'#8bebff';ctx.fillRect(4,4,224,104);
+    ctx.fillStyle=black;ctx.fillRect(10,10,212,92);
+    label(i?'50':'100',115,88,98,189,ivory);
+    ctx.restore();
+  }
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
   return new T.MeshBasicMaterial({map:tex,vertexColors:true,side:T.DoubleSide});
 }
@@ -164,7 +177,10 @@ class Furniture {
       this.pos.push(v.x,v.y,v.z);this.colors.push(col.r*light,col.g*light,col.b*light);
     }
     if(row<0)this.uv.push(.5,.05,.5,.05,.5,.05,.5,.05);
-    else {
+    else if(row>=4){
+      const l=(10+256*(row-4))/2048,r=l+228/2048,lo=10/1024,hi=118/1024;
+      this.uv.push(l,lo,r,lo,r,hi,l,hi);
+    }else {
       const l=row>=2?.27:0,r=1-l,hi=1-(224*row+2)/1024,lo=hi-220/1024;
       this.uv.push(l,lo,r,lo,r,hi,l,hi);
     }
@@ -259,9 +275,33 @@ function split(b,s){
     b.face(v(-.82,1.1),v(.82,1.1),v(.82,1.8),v(-.82,1.8),'white',1,3);
   }
 }
+// Matched pairs stay visible when a rival masks one side of the approach.
+function brakingBoards(b,s,row){
+  for(const side of [-1,1]){
+    const x=side*5.44;
+    b.post(s,x,-.34,1.96,.085,black);
+    const p=(u,h)=>at(s-.11-side*.16*u,x+u,h);
+    b.face(p(-.76,1.26),p(.76,1.26),p(.76,2),p(-.76,2),'white',1,row);
+  }
+}
+function apex(b,s,side){
+  const x=4.76*side;
+  for(let i=-2;i<=2;i++){
+    const t=s+i*3.5;
+    b.post(t,x,-.29,.86,.17,black);
+    b.post(t,x,.19,.81,.179,red);
+    b.post(t,x,.51,.68,.184,ivory);
+  }
+}
 export function createRoad(scene){
   const mat=roadMaterial(),furniture=graphics(),tiles=[];
   const half=WIDTH/2;
+  const boards=new Map(),markers=new Map();
+  if(expert)for(const [start,end,degrees,grade] of bends){
+    if(grade!==1)continue;
+    boards.set(start-100,4);boards.set(start-50,5);
+    markers.set(Math.round((start+end)*.5),Math.sign(degrees));
+  }
   for(let start=-96;start<LENGTH+85;start+=96){
     const end=start+96, pos=[],uv=[],terrain=[],indices=[],batch=new Furniture();
     for(let s=start;s<=end;s++){
@@ -275,6 +315,8 @@ export function createRoad(scene){
         const i=5*(s-start)+j;
         indices.push(i,i+1,i+5,i+5,i+1,i+6);
       }
+      if(boards.has(s))brakingBoards(batch,s,boards.get(s));
+      if(markers.has(s))apex(batch,s,markers.get(s));
       if(s%4===0)props(batch,s);
       if(s===14||s===LENGTH)gate(batch,s,s===LENGTH);
       if(SPLITS.includes(s))split(batch,s);
